@@ -1,0 +1,61 @@
+services:
+  # PostgreSQL Database
+  - type: pserv
+    name: drawing-reviewer-db
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.db
+    envVars:
+      - key: POSTGRES_DB
+        value: drawing_reviewer
+      - key: POSTGRES_USER
+        value: postgres
+      - key: POSTGRES_PASSWORD
+        generateValue: true
+
+  # Redis Cache
+  - type: redis
+    name: drawing-reviewer-redis
+    plan: free
+
+  # Backend API
+  - type: web
+    name: drawing-reviewer-backend
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.backend
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: drawing-reviewer-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: drawing-reviewer-redis
+          type: redis
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: FLASK_ENV
+        value: production
+      - key: PORT
+        value: 5000
+
+  # Frontend
+  - type: web
+    name: drawing-reviewer-frontend
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.frontend
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          name: drawing-reviewer-backend
+          type: web
+          property: host
+
+databases:
+  - name: drawing-reviewer-db
+    plan: free
